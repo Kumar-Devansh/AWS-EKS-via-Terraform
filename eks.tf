@@ -1,21 +1,45 @@
 module "eks" {
-  source = "terraform-aws-modules/eks/aws" 
-   version = "~> 21.0"
+
+  source  = "terraform-aws-modules/eks/aws"
+  version = "~> 21.0"
 
   name               = local.name
-  kubernetes_version = "1.33"
+  kubernetes_version = "1.30"
 
-  cluster_endpoint_public_access = true
+  endpoint_public_access = true
 
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
-  control_plane_subnet_ids = module.vpc.intra_subnets  
 
-  
+  addons = {
+    vpc-cni = {
+      most_recent = true
+    }
+    kube-proxy = {
+      most_recent = true
+    }
+    coredns = {
+      most_recent = true
+    }
+  }
+
+  control_plane_subnet_ids = module.vpc.intra_subnets
+
+
+  eks_managed_node_groups = {
+    dev-cluster-ng = {
+      instance_types = ["t3.medium"]
+
+      min_size     = 1
+      max_size     = 2
+      desired_size = 1
+
+      capacity_type = "SPOT"
+    }
+  }
 
   tags = {
     Environment = local.env
     Terraform   = "true"
   }
-  # Till here is the only control plane configuration, rest is worker node configuration.
 }
